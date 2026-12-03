@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Multi-Hazard Indonesia</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  /* Search sekolah SPAB */
+  .school-search {
+    background: #fff;
+    border: 1px solid #d5dde2;
+    border-radius: 8px;
+    padding: 9px;
+    width: 280px;
+    max-width: calc(100vw - 80px);
+    box-shadow: 0 2px 8px #0002;
+  }
+
+  .school-search input {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #d5dde2;
+    border-radius: 6px;
+    font: inherit;
+  }
+
+  #school-results {
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  #school-results button {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    text-align: left;
+    border: 0;
+    border-bottom: 1px solid #eee;
+    background: white;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  #school-results button:hover {
+    background: #f0f5f7;
+  }
+
+  .school-message {
+    padding: 7px;
+    font-size: 12px;
+    color: #667;
+  }
+<style>
+:root{--ink:#12263a;--sea:#1f6f8b;--paper:#f5f7f8;--line:#d5dde2;--alert:#d9482b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+header{position:fixed;inset:0 0 auto 0;height:48px;background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:0 12px;z-index:1000}
+header h1{font-size:16px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+header button:hover,header button:focus-visible{background:#ffffff22;outline:2px solid #fff}
+#lang button.on{background:#fff;color:var(--ink)}
+#lang{display:flex}#lang button:first-child{border-radius:6px 0 0 6px}#lang button:last-child{border-radius:0 6px 6px 0;border-left:0}
+#side{position:fixed;top:48px;bottom:0;left:0;width:300px;background:var(--paper);border-right:1px solid var(--line);overflow:auto;padding:12px;z-index:900;transition:transform .2s}
+#side.hide{transform:translateX(-100%)}
+#map{position:fixed;top:48px;bottom:0;left:300px;right:0;transition:left .2s}
+#map.full{left:0}
+@media(max-width:700px){#map{left:0}#side{width:85%}}
+h2{font-size:13px;margin:16px 0 6px;color:var(--sea)}
+h2:first-child{margin-top:0}
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.row label{flex:1;cursor:pointer}
+.row input[type=range]{width:80px}
+select{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.legend{position:absolute;left:12px;bottom:24px;z-index:800;background:#fffe;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:220px;display:none}
+.legend b{display:block;margin-top:4px}.legend b:first-child{margin-top:0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.empty{color:#5b6b78;font-size:13px}
+.searchbox{background:#fffe;border:1px solid var(--line);border-radius:8px;padding:8px;width:270px;max-width:calc(100vw - 80px);display:grid;grid-template-columns:1fr auto;gap:6px}
+.searchbox select{grid-column:1/3}
+.searchbox input{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;min-width:0}
+.searchbox input:disabled{background:#eef1f3}
+#sx{border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink);padding:0 9px}
+#sr{grid-column:1/3;max-height:240px;overflow:auto}
+#sr button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 4px;font:inherit;cursor:pointer;color:var(--ink)}
+#sr button:hover,#sr button:focus-visible{background:var(--paper)}
+#sr small{display:block;color:#5b6b78}
+.msg{padding:4px;color:#5b6b78;font-size:13px}
+#st{grid-column:1/3;font-size:12px;color:#5b6b78;word-break:break-word}#st:empty{display:none}
+.coord{background:#fffe;border:1px solid var(--line);border-radius:6px;padding:3px 8px;margin:0 10px 4px 0;font:12px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* Label nama sekolah SPAB */
+.label-sekolah {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #777;
+  border-radius: 4px;
+  color: #222;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 5px;
+  box-shadow: none;
+}
+
+.label-sekolah::before {
+  display: none;
+}
+
+</style>
+</head>
+<body>
+<header>
+  <button id="burger" aria-label="Menu">☰</button>
+  <h1 id="title"></h1>
+  <div id="lang"><button data-l="id">ID</button><button data-l="en">EN</button></div>
+</header>
+<aside id="side"></aside>
+<div id="map"></div>
+<div class="legend" id="legend"></div>
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+/>
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+/>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/esri-leaflet@3.0.12/dist/esri-leaflet.js"></script>
+<script>
+/* =====================================================================
+   BAGIAN YANG PERLU KAMU ISI: cukup edit CONFIG di bawah ini.
+   Bagian script setelah garis "JANGAN DIUBAH" tidak perlu disentuh.
+   ===================================================================== */
+const CONFIG = {
+  // 1) Judul dashboard (dua bahasa)
+  title: { id: "Dashboard Multi-Hazard Pulau Jawa", en: "Java Multi-Hazard Dashboard" },
+
+  // 2) Posisi awal peta: [lintang, bujur] dan zoom
+  center: [-7.3, 110.5], zoom: 8,   // tampilan awal: Pulau Jawa (ganti kalau mau)
+
+  // 3) Nama grup di sidebar
+  groups: {
+    bnpb: { id: "Data BNPB (InaRISK)", en: "BNPB (InaRISK) data" },
+    own:  { id: "Data saya",           en: "My data" }
+  },
+
+  // 4) DAFTAR LAYER. Salin-tempel satu blok { ... } untuk tiap layer baru.
+  layers: [
+    {
+    id: "sekolah_spab",
+    group: "own",
+    type: "geojson",
+    url: "data/sekolah/sekolah_spab_jawa.geojson",
+
+    name: {
+      id: "Data Sekolah SPAB",
+      en: "SPAB School Data"
+    },
+
+    color: "#1f6f8b",
+    opacity: 0.9,
+    on: false,
+
+    popup: [
+      "nama_sekolah",
+      "jenjang",
+      "status_sekolah",
+      "alamat",
+      "status_spab",
+      "nilai_indeks"
+    ]
+  },
+
+    /* ---- CONTOH LAYER BNPB (ImageServer). Ganti url/nama sesuai layer yang kamu punya ---- */
+    {
+      id: "banjir",                       // id unik, tanpa spasi
+      group: "bnpb",                      // "bnpb" atau "own"
+      type: "image",                      // image = ImageServer | dynamic = MapServer | feature = FeatureServer
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_banjir/ImageServer",
+      name: { id: "Indeks bahaya banjir", en: "Flood hazard index" },
+      opacity: 0.7,                       // 0 - 1
+      on: false,                          // true = langsung tampil saat dibuka
+      legend: [                           // opsional; sesuaikan warna dengan legenda asli BNPB
+        { color: "#4caf50", id: "Rendah", en: "Low" },
+        { color: "#ffc107", id: "Sedang", en: "Medium" },
+        { color: "#e53935", id: "Tinggi", en: "High" }
+      ]
+    },
+
+    /* ---- LAYER TAMBAHAN BNPB INARISK: SEMUA IMAGE SERVER ---- */
+    {
+      id: "tsunami",
+      group: "bnpb",
+      type: "image",
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_tsunami/ImageServer",
+      name: {
+        id: "Indeks bahaya tsunami",
+        en: "Tsunami hazard index"
+      },
+      opacity: 0.7,
+      on: false,
+
+      legend: [
+        { color: "#4caf50", id: "Rendah", en: "Low" },
+        { color: "#ffc107", id: "Sedang", en: "Medium" },
+        { color: "#e53935", id: "Tinggi", en: "High" }
+      ]
+    },
+    {
+      id: "gempa_bumi", group: "bnpb", type: "image",
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gempabumi/ImageServer",
+      name: { id: "Indeks bahaya gempa bumi", en: "Earthquake hazard index" },
+      opacity: 0.7, on: false
+    },
+    {
+      id: "gelombang_ekstrim", group: "bnpb", type: "image",
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gelombang_ekstrim_dan_abrasi/ImageServer",
+      name: { id: "Indeks bahaya gelombang ekstrem dan abrasi", en: "Extreme wave and abrasion hazard index" },
+      opacity: 0.7, on: false
+    },
+    {
+      id: "cuaca_ekstrim", group: "bnpb", type: "image",
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_cuaca_ekstrim/ImageServer",
+      name: { id: "Indeks bahaya cuaca ekstrem", en: "Extreme weather hazard index" },
+      opacity: 0.7, on: false
+    },
+
+    /* ---- TEMPLATE layer MapServer: aktifkan dengan menghapus tanda komentar ----
+    {
+      id: "gempa", group: "bnpb", type: "dynamic",
+      url: "ISI_URL_MapServer_DI_SINI",
+      layers: [0],                        // nomor sub-layer dalam MapServer
+      name: { id: "Bahaya gempa bumi", en: "Earthquake hazard" }, opacity: 0.7, on: false
+    },
+    */
+
+    /* ---- TEMPLATE data sendiri (GeoJSON). Taruh file di folder data/ ----
+    {
+      id: "titik_saya", group: "own", type: "geojson",
+      url: "data/titik.geojson",          // ATAU tempel isi GeoJSON langsung: data: { type: "FeatureCollection", ... }
+      name: { id: "Titik pengamatan", en: "Observation points" },
+      color: "#d9482b",                   // warna titik/garis/poligon
+      popup: ["nama", "nilai"],           // nama kolom yang ditampilkan di popup (kosongkan [] = semua kolom)
+      on: true
+    },
+    ---- TEMPLATE data sendiri (CSV: wajib ada kolom lintang & bujur) ----
+    {
+      id: "csv_saya", group: "own", type: "csv",
+      url: "data/titik.csv", latField: "lat", lonField: "lon",
+      name: { id: "Data CSV saya", en: "My CSV data" }, color: "#1f6f8b", popup: [], on: true
+    }
+    */
+  ],
+
+  // 4b) DATA WILAYAH untuk kotak pencarian (hanya provinsi di Pulau Jawa).
+  //     Diambil langsung dari repo GitHub "idn-geojson". Data dimuat per provinsi:
+  //     pilih provinsi -> batas kab/kota -> lalu kecamatannya (per kab/kota) dimuat di latar belakang.
+  admin: {
+    local: "data/admin/",   // dicoba dulu: salinan lokal (folder data/admin/ di samping index.html)
+    base: "https://raw.githubusercontent.com/aaronsanger/idn-geojson/main/",   // cadangan kalau salinan lokal tidak ada
+    citiesPath: "cities/{id}.geojson",        // {id} = kode provinsi, mis. 32
+    districtsPath: "districts/{id}.geojson",  // {id} = kode kab/kota, titik diganti garis bawah, mis. 32_01
+    provinces: [
+      { id: "36", name: "Banten" },
+      { id: "31", name: "DKI Jakarta" },
+      { id: "32", name: "Jawa Barat" },
+      { id: "33", name: "Jawa Tengah" },
+      { id: "34", name: "DI Yogyakarta" },
+      { id: "35", name: "Jawa Timur" }
+    ]
+  },
+
+  // 5) Teks antarmuka
+  ui: {
+    id: { layers: "Layer", basemap: "Peta dasar", osm: "OpenStreetMap", sat: "Citra satelit", legend: "Legenda", opacity: "Transparansi", none: "Belum ada layer. Isi CONFIG.layers di index.html.", lat: "Lintang", lon: "Bujur", prov: "Pilih provinsi (Jawa)", search: "Cari kabupaten / kecamatan", searchOff: "Pilih provinsi dulu", loading: "Memuat data...", noRes: "Tidak ditemukan", errLoad: "Gagal memuat data provinsi. Cek koneksi internet.", loadKec: "Memuat kecamatan", partial: "Sebagian kecamatan gagal dimuat.", kab: "Kabupaten/Kota", kec: "Kecamatan", clear: "Hapus pencarian", roads: "Jalan", places: "Nama tempat", ref: "Lapisan referensi", src: "Sumber: BNPB InaRISK" },
+    en: { layers: "Layers", basemap: "Basemap", osm: "OpenStreetMap", sat: "Satellite imagery", legend: "Legend", opacity: "Opacity", none: "No layers yet. Fill CONFIG.layers in index.html.", lat: "Lat", lon: "Lon", prov: "Select province (Java)", search: "Search regency / district", searchOff: "Select a province first", loading: "Loading data...", noRes: "Not found", errLoad: "Could not load province data. Check your connection.", loadKec: "Loading districts", partial: "Some districts failed to load.", kab: "Regency/City", kec: "District", clear: "Clear search", roads: "Roads", places: "Place names", ref: "Reference layers", src: "Source: BNPB InaRISK" }
+  }
+};
+
+/* ===================== JANGAN DIUBAH (kecuali kamu paham) ===================== */
+let lang = "id";
+const $ = s => document.querySelector(s);
+const map = L.map("map", { zoomControl: true }).setView(CONFIG.center, CONFIG.zoom);
+map.attachmentControl = null;
+const base = {
+  osm: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }),
+  sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri World Imagery" })
+};
+let curBase = base.osm.addTo(map);
+// Lapisan referensi (transparan) di atas peta dasar & layer hazard: jalan dan nama tempat
+map.createPane("ref").style.zIndex = 450;
+map.getPane("ref").style.pointerEvents = "none";
+const refs = {
+  roads: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { pane: "ref", maxZoom: 19, attribution: "Esri" }),
+  places: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { pane: "ref", maxZoom: 19 })
+};
+map.attributionControl.addAttribution("Sumber: BNPB InaRISK");
+
+// Indikator koordinat: mengikuti mouse (di layar sentuh: koordinat titik yang diketuk)
+let lastLL = null;
+const coordCtl = L.control({ position: "bottomright" });
+coordCtl.onAdd = () => { const d = L.DomUtil.create("div", "coord"); d.id = "coord"; return d; };
+coordCtl.addTo(map);
+function showCoord() {
+  const u = CONFIG.ui[lang];
+  $("#coord").textContent = lastLL
+    ? `${u.lat} ${lastLL.lat.toFixed(5)}  ${u.lon} ${lastLL.lng.toFixed(5)}`
+    : `${u.lat} -  ${u.lon} -`;
+}
+map.on("mousemove click", e => { lastLL = e.latlng.wrap(); showCoord(); });
+map.on("mouseout", () => { lastLL = null; showCoord(); });
+
+// ---- Pencarian wilayah: batas diambil per provinsi dari GitHub (idn-geojson) ----
+map.createPane("hl").style.zIndex = 460;
+map.attributionControl.addAttribution("Batas wilayah: idn-geojson (cahyadsn/GADM)");
+const A = CONFIG.admin, cityCache = {}, distCache = {};
+let idx = [], curRes = [], hl = null, loadTok = 0;
+const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");           // abaikan spasi/simbol saat mencari
+const tc = s => /[a-z]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s.(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const baseName = s => String(s || "").replace(/^(KAB\.|KOTA ADM\.|KOTA|KEC\.)\s*/i, "").trim();
+const dispKab = s => tc(String(s || "")).replace(/^Kab\.\s*/, "Kabupaten ");        // "KAB. BOGOR" -> "Kabupaten Bogor"
+const dispKec = s => tc(baseName(s));                                               // "KEC. SUMUR" -> "Sumur"
+const mkEntry = (type, raw, name, feats, kab) => ({ type, name, kab, feats, base: norm(baseName(raw)), keys: [norm(raw), norm(name), norm(baseName(raw))] });
+const getJSON = async url => {
+  let r; try { r = await fetch(url); } catch (e) { throw new Error(url + " -> " + e.message); }
+  if (!r.ok) throw new Error(url + " -> HTTP " + r.status);
+  return r.json();
+};
+const getAdmin = async path => { try { return await getJSON(A.local + path); } catch (e) { return getJSON(A.base + path); } };
+const setStatus = t => { $("#st").textContent = t; };
+
+const searchCtl = L.control({ position: "topright" });
+searchCtl.onAdd = () => {
+  const d = L.DomUtil.create("div", "searchbox");
+  d.innerHTML = '<select id="sp" aria-label="Provinsi"></select><input id="sq" type="search" autocomplete="off" disabled><button id="sx" type="button">&#10005;</button><div id="st"></div><div id="sr"></div>';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  return d;
+};
+searchCtl.addTo(map);
+
+function updateSearchText() {
+  const u = CONFIG.ui[lang], sp = $("#sp"), cur = sp.value;
+  sp.innerHTML = `<option value="">${u.prov}</option>` + A.provinces.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("");
+  sp.value = cur;
+  $("#sq").placeholder = $("#sq").disabled ? u.searchOff : u.search;
+  $("#sx").title = u.clear;
+}
+function clearHL() { if (hl) { map.removeLayer(hl); hl = null; } map.closePopup(); }
+
+async function loadDistricts(cities, tok) {
+  const feats = cities.features, total = feats.length;
+  let next = 0, done = 0, failed = 0;
+  const worker = async () => {
+    while (next < total && tok === loadTok) {
+      const f = feats[next++], cid = f.properties.id, cityName = dispKab(f.properties.name);
+      try {
+        if (!distCache[cid]) distCache[cid] = await getAdmin(A.districtsPath.replace("{id}", String(cid).replace(/\./g, "_")));
+        if (tok !== loadTok) return;
+        distCache[cid].features.forEach(k => idx.push(mkEntry("kec", k.properties.name, dispKec(k.properties.name), [k], cityName)));
+      } catch (e) { failed++; console.error(e); }
+      done++;
+      if (tok === loadTok) setStatus(`${CONFIG.ui[lang].loadKec} ${done}/${total}`);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (tok === loadTok) { setStatus(failed ? CONFIG.ui[lang].partial : ""); doSearch(); }
+}
+async function loadProv(i) {
+  const u = CONFIG.ui[lang], q = $("#sq"), tok = ++loadTok;
+  clearHL(); idx = []; curRes = []; q.value = ""; $("#sr").innerHTML = ""; setStatus("");
+  if (i === "") { q.disabled = true; updateSearchText(); return; }
+  const p = A.provinces[i];
+  q.disabled = true; updateSearchText(); setStatus(u.loading);
+  try {
+    if (!cityCache[p.id]) cityCache[p.id] = await getAdmin(A.citiesPath.replace("{id}", p.id));
+    if (tok !== loadTok) return;
+    const cities = cityCache[p.id];
+    cities.features.forEach(f => idx.push(mkEntry("kab", f.properties.name, dispKab(f.properties.name), [f])));
+    q.disabled = false; updateSearchText(); q.focus();
+    map.fitBounds(L.geoJSON(cities).getBounds());
+    loadDistricts(cities, tok);          // kecamatan dimuat di latar belakang, hanya untuk provinsi ini
+  } catch (e) { if (tok !== loadTok) return; console.error(e); setStatus(u.errLoad + " " + e.message); }
+}
+function pick(o) {
+  const u = CONFIG.ui[lang];
+  clearHL();
+  hl = L.geoJSON({ type: "FeatureCollection", features: o.feats }, { pane: "hl", style: { color: "#d9482b", weight: 3, fillColor: "#d9482b", fillOpacity: .15 } }).addTo(map);
+  const b = hl.getBounds();
+  map.fitBounds(b, { maxZoom: 13, padding: [30, 30] });
+  L.popup().setLatLng(b.getCenter()).setContent(`<b>${esc(o.name)}</b><br>${o.type === "kab" ? u.kab : u.kec + (o.kab ? ", " + esc(o.kab) : "")}`).openOn(map);
+  $("#sr").innerHTML = ""; $("#sq").value = o.name;
+}
+function doSearch() {
+  const u = CONFIG.ui[lang], q = norm($("#sq").value), box = $("#sr");
+  if (!q) { box.innerHTML = ""; curRes = []; return; }
+  const sw = o => o.base.startsWith(q) ? 0 : 1;
+  curRes = idx.filter(o => o.keys.some(k => k.includes(q))).sort((a, b) => sw(a) - sw(b) || (a.type === b.type ? 0 : a.type === "kab" ? -1 : 1)).slice(0, 10);
+  box.innerHTML = curRes.length
+    ? curRes.map((o, n) => `<button type="button" data-n="${n}"><b>${esc(o.name)}</b><small>${o.type === "kab" ? u.kab : u.kec + (o.kab ? ", " + esc(o.kab) : "")}</small></button>`).join("")
+    : `<div class="msg">${u.noRes}</div>`;
+}
+$("#sp").onchange = e => loadProv(e.target.value);
+$("#sq").oninput = doSearch;
+$("#sq").onkeydown = e => { if (e.key === "Enter" && curRes[0]) pick(curRes[0]); };
+$("#sr").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) pick(curRes[+b.dataset.n]); };
+$("#sx").onclick = () => { $("#sq").value = ""; $("#sr").innerHTML = ""; curRes = []; clearHL(); };
+
+const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const t = o => (o && (o[lang] ?? o.id)) || "";
+
+function csvToGeo(text, c) {
+  const rows = text.trim().split(/\r?\n/).map(r => r.split(","));
+  const head = rows.shift().map(h => h.trim());
+  const li = head.indexOf(c.latField || "lat"), oi = head.indexOf(c.lonField || "lon");
+  return { type: "FeatureCollection", features: rows.map(r => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [parseFloat(r[oi]), parseFloat(r[li])] },
+    properties: Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()]))
+  })).filter(f => !isNaN(f.geometry.coordinates[0]) && !isNaN(f.geometry.coordinates[1])) };
+}
+
+
+function build(c) {
+  const op = c.opacity ?? 0.7;
+  const col = c.color || "#d9482b";
+
+  // 1. Layer InaRISK ImageServer
+  if (c.type === "image") {
+    return L.esri.imageMapLayer({
+      url: c.url,
+      opacity: op
+    });
+  }
+
+  // 2. Layer ArcGIS MapServer
+  if (c.type === "dynamic") {
+    return L.esri.dynamicMapLayer({
+      url: c.url,
+      layers: c.layers,
+      opacity: op
+    });
+  }
+
+  // 3. Layer ArcGIS FeatureServer
+  if (c.type === "feature") {
+    return L.esri.featureLayer({
+      url: c.url,
+      style: () => ({
+        color: col,
+        weight: 1,
+        fillOpacity: 0.4
+      }),
+      pointToLayer: (g, ll) =>
+        L.circleMarker(ll, {
+          radius: 6,
+          color: col,
+          fillOpacity: 0.7
+        })
+    });
+  }
+
+  // 4. Layer GeoJSON dan CSV
+  const g = L.geoJSON(null, {
+    style: () => ({
+      color: col,
+      weight: 2,
+      fillOpacity: 0.35
+    }),
+
+    // Membuat marker titik
+    pointToLayer: (f, ll) => {
+      const p = f.properties || {};
+      let pointColor = col;
+
+      if (p.nilai_indeks === "Sudah Optimal") {
+        pointColor = "#2e9d59";
+      } else if (p.nilai_indeks === "Belum Optimal") {
+        pointColor = "#f0a52b";
+      } else if (p.nilai_indeks === "Tidak Optimal") {
+        pointColor = "#d9482b";
+      }
+
+      // Marker khusus sekolah SPAB
+      if (c.id === "sekolah_spab") {
+        const marker = L.marker(ll, {
+          icon: L.divIcon({
+            className: "",
+            html: `<div style="
+              width: 12px;
+              height: 12px;
+              border-radius: 50%;
+              background: ${pointColor};
+              border: 2px solid white;
+              box-shadow: 0 1px 4px #555;
+            "></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          })
+        });
+
+        const nama =
+          p.nama_sekolah ||
+          p.Nama_Sekolah ||
+          "Nama sekolah tidak tersedia";
+
+        marker.bindTooltip(nama, {
+          permanent: false,
+          direction: "top",
+          offset: [0, -8],
+          className: "label-sekolah"
+        });
+
+        return marker;
+      }
+
+      return L.circleMarker(ll, {
+        radius: 5,
+        color: "#ffffff",
+        weight: 1,
+        fillColor: pointColor,
+        fillOpacity: 0.9
+      });
+    },
+
+    // POPUP SEKOLAH SPAB
+    onEachFeature: (feature, layer) => {
+      if (c.id !== "sekolah_spab") return;
+
+      const p = feature.properties || {};
+
+      // Mengambil data berdasarkan nama kolom
+      const getValue = (...keys) => {
+        for (const key of keys) {
+          const foundKey = Object.keys(p).find(
+            k => k.toLowerCase() === key.toLowerCase()
+          );
+
+          if (
+            foundKey &&
+            p[foundKey] !== null &&
+            p[foundKey] !== ""
+          ) {
+            return p[foundKey];
+          }
+        }
+        return "-";
+      };
+
+      const nama = getValue(
+        "nama_sekolah",
+        "Nama Sekolah",
+        "sekolah",
+        "name"
+      );
+
+      const indeks = getValue(
+        "indeks",
+        "status_spab",
+        "kategori_indeks",
+        "nilai_indeks"
+      );
+
+      const nilaiIndeks = getValue("nilai_indeks"
+      );
+
+      // Koordinat GeoJSON: [longitude, latitude]
+      const koordinat = feature.geometry?.coordinates;
+
+      let lat = "-";
+      let lon = "-";
+
+      if (koordinat && koordinat.length >= 2) {
+        lon = Number(koordinat[0]).toFixed(6);
+        lat = Number(koordinat[1]).toFixed(6);
+      }
+
+      const popupContent = `
+        <div style="
+          min-width:220px;
+          font-family:Arial,sans-serif;
+        ">
+          <div style="
+            font-size:15px;
+            font-weight:bold;
+            margin-bottom:10px;
+            color:#1f2937;
+          ">
+            ${esc(nama)}
+          </div>
+
+          <table style="
+            width:100%;
+            font-size:12px;
+            border-collapse:collapse;
+          ">
+            <tr>
+              <td style="padding:5px 0;color:#666;">Indeks</td>
+              <td style="padding:5px 0;font-weight:600;">
+                ${esc(indeks)}
+              </td>
+            </tr>
+            <tr>
+            <td style="padding:5px 0;color:#666;">Nilai Indeks</td>
+            <td style="padding:5px 0;font-weight:600;">
+              ${esc(nilaiIndeks)}
+            </td>
+            </tr>
+            <tr>
+              <td style="padding:5px 0;color:#666;">Latitude</td>
+              <td style="padding:5px 0;">${lat}</td>
+            </tr>
+            <tr>
+              <td style="padding:5px 0;color:#666;">Longitude</td>
+              <td style="padding:5px 0;">${lon}</td>
+            </tr>
+          </table>
+        </div>
+      `;
+
+      layer.bindPopup(popupContent);
+    }
+  });
+
+  // Marker clustering khusus sekolah SPAB
+  const cluster = c.id === "sekolah_spab"
+    ? L.markerClusterGroup({
+        maxClusterRadius: 60,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        zoomToBoundsOnClick: true,
+        disableClusteringAtZoom: 18
+      })
+    : null;
+
+  const done = d => {
+    g.addData(d);
+
+    if (cluster) {
+      cluster.addLayers(g.getLayers());
+    }
+  };
+
+  if (c.data) {
+    done(c.data);
+  } else {
+    fetch(c.url)
+      .then(r => {
+        if (!r.ok) {
+          throw new Error("HTTP " + r.status);
+        }
+
+        return c.type === "csv"
+          ? r.text().then(x => csvToGeo(x, c))
+          : r.json();
+      })
+      .then(done)
+      .catch(e => console.error(
+        "Gagal memuat " + c.id + ":",
+        e
+      ));
+  }
+
+  return cluster || g;
+}
+
+
+
+const state = {};
+CONFIG.layers.forEach(c => { state[c.id] = { c, layer: null }; });
+
+function toggle(id, on) {
+  const s = state[id];
+  if (on) { s.layer = s.layer || build(s.c); s.layer.addTo(map); }
+  else if (s.layer) map.removeLayer(s.layer);
+  renderLegend();
+}
+// =================================================
+// SEARCH SEKOLAH SPAB
+// =================================================
+
+let schoolSearchResults = [];
+
+const schoolSearchCtl = L.control({
+  position: "topleft"
+});
+
+schoolSearchCtl.onAdd = function () {
+  const div = L.DomUtil.create("div", "school-search");
+
+  div.innerHTML = `
+    <input
+      id="school-search-input"
+      type="search"
+      placeholder="Cari nama sekolah SPAB..."
+      autocomplete="off"
+    >
+    <div id="school-results"></div>
+  `;
+
+  L.DomEvent.disableClickPropagation(div);
+  L.DomEvent.disableScrollPropagation(div);
+
+  return div;
+};
+
+schoolSearchCtl.addTo(map);
+
+
+// Proses pencarian sekolah
+function searchSchool() {
+  const input = document.getElementById("school-search-input");
+  const results = document.getElementById("school-results");
+
+  const query = norm(input.value);
+
+  schoolSearchResults = [];
+
+  if (!query) {
+    results.innerHTML = "";
+    return;
+  }
+
+  const schoolState = state.sekolah_spab;
+
+  // Pastikan layer SPAB sudah aktif
+  if (
+    !schoolState ||
+    !schoolState.layer ||
+    !map.hasLayer(schoolState.layer)
+  ) {
+    results.innerHTML = `
+      <div class="school-message">
+        Aktifkan layer Data Sekolah SPAB terlebih dahulu.
+      </div>
+    `;
+    return;
+  }
+
+  // Cari marker berdasarkan nama sekolah
+  schoolState.layer.eachLayer(layer => {
+    const p = layer.feature?.properties || {};
+    const nama = p.nama_sekolah || "";
+
+    if (norm(nama).includes(query)) {
+      schoolSearchResults.push(layer);
+    }
+  });
+
+  // Tampilkan hasil pencarian
+  const found = schoolSearchResults.slice(0, 10);
+
+  if (!found.length) {
+    results.innerHTML = `
+      <div class="school-message">
+        Sekolah tidak ditemukan.
+      </div>
+    `;
+    return;
+  }
+
+  results.innerHTML = found.map((layer, i) => {
+    const nama =
+      layer.feature.properties.nama_sekolah ||
+      "Nama sekolah tidak tersedia";
+
+    return `
+      <button type="button" data-school="${i}">
+        ${esc(nama)}
+      </button>
+    `;
+  }).join("");
+}
+
+
+// Ketika hasil pencarian diklik
+function selectSchool(index) {
+  const marker = schoolSearchResults[index];
+
+  if (!marker) return;
+
+  const nama =
+    marker.feature.properties.nama_sekolah ||
+    "Sekolah SPAB";
+
+  const position = marker.getLatLng();
+
+  // Arahkan peta ke lokasi sekolah
+  map.flyTo(position, 17, {
+    duration: 0.8
+  });
+
+  // Buka informasi sekolah
+  marker.openPopup();
+
+  // Isi kembali nama sekolah pada search bar
+  document.getElementById("school-search-input").value = nama;
+
+  // Tutup daftar hasil pencarian
+  document.getElementById("school-results").innerHTML = "";
+}
+
+
+// Event pencarian
+document.getElementById("school-search-input")
+  .addEventListener("input", searchSchool);
+
+
+// Event klik hasil pencarian
+document.getElementById("school-results")
+  .addEventListener("click", e => {
+    const button = e.target.closest("button[data-school]");
+
+    if (button) {
+      selectSchool(Number(button.dataset.school));
+    }
+  });
+
+function renderLegend() {
+  const items = Object.values(state).filter(s => s.layer && map.hasLayer(s.layer) && s.c.legend);
+  const el = $("#legend");
+  el.style.display = items.length ? "block" : "none";
+  el.innerHTML = items.map(s => `<b>${esc(t(s.c.name))}</b>` + s.c.legend.map(i => `<div><i style="background:${esc(i.color)}"></i>${esc(i[lang] ?? i.id)}</div>`).join("")).join("");
+}
+function renderSide() {
+  const u = CONFIG.ui[lang];
+  let h = `<h2>${u.basemap}</h2><select id="bm"><option value="osm">${u.osm}</option><option value="sat">${u.sat}</option></select>`;
+  h += `<h2>${u.ref}</h2>` + ["roads", "places"].map(k => `<div class="row"><input type="checkbox" id="rf_${k}" data-ref="${k}" ${map.hasLayer(refs[k]) ? "checked" : ""}><label for="rf_${k}">${u[k]}</label></div>`).join("");
+  h += `<h2>${u.layers}</h2>`;
+  if (!CONFIG.layers.length) h += `<p class="empty">${u.none}</p>`;
+  Object.keys(CONFIG.groups).forEach(g => {
+    const ls = CONFIG.layers.filter(c => c.group === g);
+    if (!ls.length) return;
+    h += `<h2>${esc(t(CONFIG.groups[g]))}</h2>`;
+    ls.forEach(c => {
+      const on = state[c.id].layer ? map.hasLayer(state[c.id].layer) : false;
+    h += `<div class="row">
+      <input type="checkbox" id="cb_${esc(c.id)}" data-id="${esc(c.id)}" ${on ? "checked" : ""}>
+      <label for="cb_${esc(c.id)}">${esc(t(c.name))}</label>
+    </div>`;  
+    });
+  });
+  $("#side").innerHTML = h;
+  $("#bm").value = curBase === base.sat ? "sat" : "osm";
+  $("#bm").onchange = e => { map.removeLayer(curBase); curBase = base[e.target.value].addTo(map); curBase.bringToBack();
+    const sat = e.target.value === "sat";   // citra satelit: jalan & nama tempat otomatis menyala
+    Object.values(refs).forEach(r => sat ? r.addTo(map) : map.removeLayer(r)); renderSide(); };
+  document.querySelectorAll("[data-ref]").forEach(i => i.onchange = e => e.target.checked ? refs[i.dataset.ref].addTo(map) : map.removeLayer(refs[i.dataset.ref]));
+  document.querySelectorAll("[data-id]").forEach(i => i.onchange = e => toggle(i.dataset.id, e.target.checked));
+  document.querySelectorAll("[data-op]").forEach(i => i.oninput = e => setOp(i.dataset.op, +e.target.value));
+}
+function setLang(l) {
+  lang = l; document.documentElement.lang = l;
+  $("#title").textContent = t(CONFIG.title); document.title = t(CONFIG.title);
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  renderSide(); renderLegend(); showCoord(); updateSearchText();
+}
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+$("#burger").onclick = () => {
+  const h = $("#side").classList.toggle("hide");
+  $("#map").classList.toggle("full", h);
+  setTimeout(() => map.invalidateSize(), 250);
+};
+if (innerWidth <= 700) { $("#side").classList.add("hide"); }
+CONFIG.layers.forEach(c => { if (c.on) toggle(c.id, true); });
+setLang("id");
+</script>
+</body>
+</html>
