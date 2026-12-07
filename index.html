@@ -405,10 +405,10 @@ const CONFIG = {
       ]
     },
     {
-      id: "gempa_bumi", group: "bnpb", type: "image",
-      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gempabumi/ImageServer",
-      name: { id: "Indeks bahaya gempa bumi", en: "Earthquake hazard index" },
-      opacity: 0.7, on: false
+    id: "gempabumi", group: "bnpb", type: "dynamic",
+    url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gempabumi/MapServer",
+    name: { id: "Indeks bahaya gempabumi", en: "Earthquake hazard index" },
+    opacity: 0.7, on: false
     },
     {
       id: "gelombang_ekstrim", group: "bnpb", type: "image",
