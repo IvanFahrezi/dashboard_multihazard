@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard Multi-Hazard Indonesia</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  /* Search sekolah SPAB */
+
+<style>
+    /* Search sekolah SPAB */
   .school-search {
     background: #fff;
     border: 1px solid #d5dde2;
@@ -50,7 +52,6 @@
     font-size: 12px;
     color: #667;
   }
-<style>
 :root{--ink:#12263a;--sea:#1f6f8b;--paper:#f5f7f8;--line:#d5dde2;--alert:#d9482b}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
@@ -62,9 +63,35 @@ header button:hover,header button:focus-visible{background:#ffffff22;outline:2px
 #lang{display:flex}#lang button:first-child{border-radius:6px 0 0 6px}#lang button:last-child{border-radius:0 6px 6px 0;border-left:0}
 #side{position:fixed;top:48px;bottom:0;left:0;width:300px;background:var(--paper);border-right:1px solid var(--line);overflow:auto;padding:12px;z-index:900;transition:transform .2s}
 #side.hide{transform:translateX(-100%)}
-#map{position:fixed;top:48px;bottom:0;left:300px;right:0;transition:left .2s}
-#map.full{left:0}
-@media(max-width:700px){#map{left:0}#side{width:85%}}
+
+
+/* Layout peta agar bisa dilanjutkan dengan bagian deskripsi */
+#map {
+  position: relative;
+  margin-top: 48px;
+  margin-left: 300px;
+  width: calc(100% - 300px);
+  height: calc(100vh - 48px);
+  transition: margin-left .2s, width .2s;
+}
+
+#map.full {
+  margin-left: 0;
+  width: 100%;
+}
+
+/* Tampilan HP */
+@media(max-width:700px) {
+  #map {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  #side {
+    width: 85%;
+  }
+}
+
 h2{font-size:13px;margin:16px 0 6px;color:var(--sea)}
 h2:first-child{margin-top:0}
 .row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
@@ -104,6 +131,89 @@ select{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;fon
   display: none;
 }
 
+/* =====================================
+   DESKRIPSI ANCAMAN BAHAYA
+===================================== */
+
+#hazard-info {
+  margin-left: 300px;
+  padding: 35px 30px 50px;
+  background: #f5f7f8;
+  transition: margin-left .2s;
+}
+
+#hazard-info.full {
+  margin-left: 0;
+}
+
+.hazard-heading {
+  margin-bottom: 24px;
+}
+
+.hazard-heading h2 {
+  font-size: 24px;
+  color: #12263a;
+  margin: 0 0 8px;
+}
+
+.hazard-heading p {
+  color: #64748b;
+  margin: 0;
+  font-size: 14px;
+}
+
+.hazard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.hazard-card {
+  background: white;
+  border: 1px solid #d5dde2;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 2px 8px #12263a0a;
+}
+
+.hazard-number {
+  color: #1f6f8b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.hazard-card h3 {
+  color: #12263a;
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+
+.hazard-card p {
+  color: #526170;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0;
+  text-align: justify;
+}
+
+@media(max-width:700px) {
+  #hazard-info {
+    margin-left: 0;
+    padding: 25px 16px 35px;
+  }
+
+  .hazard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hazard-heading h2 {
+    font-size: 21px;
+  }
+}
+
+
 </style>
 </head>
 <body>
@@ -113,8 +223,95 @@ select{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;fon
   <div id="lang"><button data-l="id">ID</button><button data-l="en">EN</button></div>
 </header>
 <aside id="side"></aside>
+
 <div id="map"></div>
+
+<!-- =================================
+     DESKRIPSI ANCAMAN BAHAYA
+================================== -->
+
+<section id="hazard-info">
+
+  <div class="hazard-heading">
+    <h2>Deskripsi Ancaman Bahaya</h2>
+    <p>
+      Penjelasan mengenai karakteristik berbagai ancaman
+      bahaya yang ditampilkan dalam Dashboard Multi-Hazard.
+    </p>
+  </div>
+
+  <div class="hazard-grid">
+
+    <!-- GEMPABUMI -->
+    <article class="hazard-card">
+      <div class="hazard-number">01 / GEMPABUMI</div>
+      <h3> Gempabumi</h3>
+      <p>
+        Gempabumi dapat didefinisikan sebagai suatu
+        ancaman berupa intensitas guncangan di permukaan tanah
+        pada saat terjadi gempabumi sehingga mengakibatkan
+        kerusakan bangunan maupun infrastruktur yang dapat
+        menimbulkan korban. Guncangan gempabumi dapat menjadi
+        bencana gempabumi, sehingga peta intensitas guncangan
+        gempabumi di permukaan tanah merupakan alat dasar
+        untuk kegiatan-kegiatan pengurangan risiko bencana
+        gempabumi.
+      </p>
+    </article>
+
+    <!-- BAHAYA TSUNAMI -->
+    <article class="hazard-card">
+      <div class="hazard-number">02 / TSUNAMI</div>
+      <h3>Bahaya Tsunami</h3>
+      <p>
+        Bahaya tsunami adalah fenomena alam yang terjadi
+        akibat aktivitas tektonik di dasar laut yang
+        mengakibatkan pemindahan volume air laut dan berdampak
+        pada masuknya air laut ke daratan dengan kecepatan
+        tinggi. Ukuran bahaya tsunami yang dikaji adalah
+        seberapa besar potensi inundasi (genangan) di daratan
+        berdasarkan potensi ketinggian gelombang maksimum
+        yang tiba di garis pantai.
+      </p>
+    </article>
+
+    <!-- GELOMBANG EKSTREM DAN ABRASI -->
+    <article class="hazard-card">
+      <div class="hazard-number">03 / PESISIR</div>
+      <h3>Gelombang Ekstrem dan Abrasi</h3>
+      <p>
+        Gelombang ekstrem adalah gelombang tinggi yang
+        ditimbulkan karena efek terjadinya siklon tropis
+        di sekitar wilayah Indonesia dan berpotensi kuat
+        menimbulkan bencana alam. Bahaya lain yang mungkin
+        timbul di sekitar pesisir adalah abrasi atau erosi
+        pantai, yang merupakan proses pengikisan pantai oleh
+        tenaga gelombang serta arus laut dan bersifat merusak.
+      </p>
+    </article>
+
+    <!-- CUACA EKSTREM -->
+    <article class="hazard-card">
+      <div class="hazard-number">04 / CUACA</div>
+      <h3>Bahaya Cuaca Ekstrem</h3>
+      <p>
+        Cuaca ekstrem dalam hal ini adalah angin kencang,
+        merupakan angin dengan kecepatan 120 km/jam atau
+        lebih yang sering terjadi di wilayah tropis di antara
+        garis balik utara dan selatan, kecuali di daerah-daerah
+        yang sangat dekat dengan khatulistiwa. Angin ini
+        disebabkan antara lain oleh perbedaan tekanan dalam
+        suatu sistem cuaca, seperti peningkatan tekanan udara
+        maupun adanya pergerakan semu Matahari secara tegak
+        lurus dengan permukaan Bumi (kulminasi).
+      </p>
+    </article>
+
+  </div>
+</section>
+
 <div class="legend" id="legend"></div>
+
 <link
   rel="stylesheet"
   href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
@@ -134,7 +331,7 @@ select{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;fon
    ===================================================================== */
 const CONFIG = {
   // 1) Judul dashboard (dua bahasa)
-  title: { id: "Dashboard Multi-Hazard Pulau Jawa", en: "Java Multi-Hazard Dashboard" },
+  title: { id: "Dashboard Multi-Hazard Indonesia", en: "Indonesia Multi-Hazard Dashboard" },
 
   // 2) Posisi awal peta: [lintang, bujur] dan zoom
   center: [-7.3, 110.5], zoom: 8,   // tampilan awal: Pulau Jawa (ganti kalau mau)
@@ -856,11 +1053,17 @@ function setLang(l) {
   renderSide(); renderLegend(); showCoord(); updateSearchText();
 }
 document.querySelectorAll("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+
 $("#burger").onclick = () => {
   const h = $("#side").classList.toggle("hide");
+
   $("#map").classList.toggle("full", h);
+
+  $("#hazard-info").classList.toggle("full", h);
+
   setTimeout(() => map.invalidateSize(), 250);
 };
+
 if (innerWidth <= 700) { $("#side").classList.add("hide"); }
 CONFIG.layers.forEach(c => { if (c.on) toggle(c.id, true); });
 setLang("id");
