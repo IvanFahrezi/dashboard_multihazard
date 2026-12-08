@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -79,6 +80,121 @@ header button:hover,header button:focus-visible{background:#ffffff22;outline:2px
   margin-left: 0;
   width: 100%;
 }
+
+
+/* =====================================
+   HALAMAN STATISTIK
+===================================== */
+
+#stats-page {
+  display: none;
+  margin-top: 48px;
+  margin-left: 300px;
+  padding: 35px 30px 50px;
+  min-height: calc(100vh - 48px);
+  background: #f5f7f8;
+  transition: margin-left .2s;
+}
+
+#stats-page.full {
+  margin-left: 0;
+}
+
+.stats-heading {
+  margin-bottom: 25px;
+}
+
+.stats-heading h2 {
+  font-size: 24px;
+  color: #12263a;
+  margin: 0 0 8px;
+}
+
+.stats-heading p {
+  color: #5b6b78;
+  margin: 0;
+}
+
+.stats-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+#run-stats {
+  background: #1f6f8b;
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  padding: 10px 18px;
+  cursor: pointer;
+  font: inherit;
+}
+
+#run-stats:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+#stats-progress,
+.stats-note {
+  color: #5b6b78;
+  font-size: 13px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.stats-card {
+  background: white;
+  border: 1px solid #d5dde2;
+  border-radius: 10px;
+  padding: 20px;
+  min-height: 110px;
+}
+
+.stats-card span {
+  display: block;
+  color: #5b6b78;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.stats-card strong {
+  font-size: 28px;
+  color: #12263a;
+}
+
+#stats-page h3 {
+  margin: 25px 0 15px;
+  font-size: 17px;
+}
+
+.stats-note {
+  line-height: 1.6;
+}
+
+@media(max-width:700px) {
+  #stats-page {
+    margin-left: 0;
+    padding: 25px 16px 35px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-heading h2 {
+    font-size: 21px;
+  }
+}
+
 
 /* Tampilan HP */
 @media(max-width:700px) {
@@ -262,6 +378,22 @@ select{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;fon
   color: #1f6f8b;
   font-size: 15px;
 }
+/* Tombol navigasi menu utama */
+.menu-button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 7px 5px;
+  color: #12263a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  color: #1f6f8b;
+  font-weight: 600;
+}
 
 </style>
 </head>
@@ -274,6 +406,62 @@ select{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;fon
 <aside id="side"></aside>
 
 <div id="map"></div>
+
+
+<section id="stats-page">
+  <div class="stats-heading">
+    <h2>Statistik Bahaya Sekolah SPAB</h2>
+    <p>
+      Statistik jumlah sekolah SPAB di Pulau Jawa yang berada
+      pada wilayah bahaya berdasarkan data InaRISK.
+    </p>
+  </div>
+
+  <div class="stats-actions">
+    <button id="run-stats" type="button">Hitung Statistik</button>
+    <span id="stats-progress">Belum ada perhitungan.</span>
+  </div>
+
+  <div id="stats-summary" class="stats-grid">
+    <article class="stats-card">
+      <span>Total Sekolah SPAB</span>
+      <strong id="stat-total">-</strong>
+    </article>
+    <article class="stats-card">
+      <span>Terdampak Minimal 1 Bahaya</span>
+      <strong id="stat-any">-</strong>
+    </article>
+    <article class="stats-card">
+      <span>Terdampak Keempat Bahaya</span>
+      <strong id="stat-all">-</strong>
+    </article>
+  </div>
+
+  <h3>Jumlah Sekolah Terdampak per Jenis Bahaya</h3>
+  <div id="stats-hazards" class="stats-grid">
+    <article class="stats-card">
+      <span>Gempabumi</span>
+      <strong id="stat-gempa">-</strong>
+    </article>
+    <article class="stats-card">
+      <span>Tsunami</span>
+      <strong id="stat-tsunami">-</strong>
+    </article>
+    <article class="stats-card">
+      <span>Gelombang Ekstrem dan Abrasi</span>
+      <strong id="stat-gelombang">-</strong>
+    </article>
+    <article class="stats-card">
+      <span>Cuaca Ekstrem</span>
+      <strong id="stat-cuaca">-</strong>
+    </article>
+  </div>
+
+  <p id="stats-note" class="stats-note">
+    Klik Hitung Statistik untuk memulai perhitungan.
+  </p>
+</section>
+
 
 <!-- =================================
      DESKRIPSI ANCAMAN BAHAYA
@@ -438,38 +626,62 @@ const CONFIG = {
     {
       id: "tsunami",
       group: "bnpb",
-      type: "image",
-      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_tsunami/ImageServer",
+      type: "dynamic",
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_tsunami_30/MapServer",
+      layers: [0],
       name: {
         id: "Indeks bahaya tsunami",
         en: "Tsunami hazard index"
       },
       opacity: 0.7,
       on: false,
-
       legend: [
         { color: "#4caf50", id: "Rendah", en: "Low" },
         { color: "#ffc107", id: "Sedang", en: "Medium" },
         { color: "#e53935", id: "Tinggi", en: "High" }
       ]
     },
+   
+    
     {
-    id: "gempabumi", group: "bnpb", type: "dynamic",
-    url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gempabumi/MapServer",
-    name: { id: "Indeks bahaya gempabumi", en: "Earthquake hazard index" },
-    opacity: 0.7, on: false
+      id: "gempabumi",
+      group: "bnpb",
+      type: "dynamic",
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gempabumi/MapServer",
+      layers: [0],
+      name: {
+        id: "Indeks bahaya gempabumi",
+        en: "Earthquake hazard index"
+      },
+      opacity: 0.7,
+      on: false
     },
+
+
     {
-      id: "gelombang_ekstrim", group: "bnpb", type: "image",
+      id: "gelombang_ekstrim",
+      group: "bnpb",
+      type: "image",
       url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gelombang_ekstrim_dan_abrasi/ImageServer",
-      name: { id: "Indeks bahaya gelombang ekstrem dan abrasi", en: "Extreme wave and abrasion hazard index" },
-      opacity: 0.7, on: false
+      name: {
+        id: "Indeks bahaya gelombang ekstrem dan abrasi",
+        en: "Extreme wave and abrasion hazard index"
+      },
+      opacity: 0.7,
+      on: false
     },
     {
-      id: "cuaca_ekstrim", group: "bnpb", type: "image",
-      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_cuaca_ekstrim/ImageServer",
-      name: { id: "Indeks bahaya cuaca ekstrem", en: "Extreme weather hazard index" },
-      opacity: 0.7, on: false
+      id: "cuaca_ekstrim",
+      group: "bnpb",
+      type: "dynamic",
+      url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_cuaca_ekstrim_30/MapServer",
+      layers: [0],
+      name: {
+        id: "Indeks bahaya cuaca ekstrem",
+        en: "Extreme weather hazard index"
+      },
+      opacity: 0.7,
+      on: false
     },
 
     /* ---- TEMPLATE layer MapServer: aktifkan dengan menghapus tanda komentar ----
@@ -1063,6 +1275,391 @@ div.innerHTML = `
 measureCtl.addTo(map);
 
 
+/* =========================================
+   KONFIGURASI ANALISIS BAHAYA
+========================================= */
+
+
+const hazardAnalysisLayers = [
+  {
+    name: "Bahaya Gempabumi",
+    url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gempabumi/MapServer",
+    layerId: 0
+  },
+  {
+    name: "Bahaya Tsunami",
+    url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_tsunami_30/MapServer",
+    layerId: 0
+  },
+  {
+    name: "Gelombang Ekstrem dan Abrasi",
+    url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_gelombang_ekstrim_dan_abrasi_30/MapServer",
+    layerId: 0
+  },
+  {
+    name: "Bahaya Cuaca Ekstrem",
+    url: "https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_cuaca_ekstrim_30/MapServer",
+    layerId: 0
+  }
+];
+
+
+
+/* =========================================
+   MEMBUAT TITIK SAMPEL DI DALAM POLIGON
+========================================= */
+
+// Memeriksa apakah titik berada di dalam poligon
+function isPointInsidePolygon(point, polygon) {
+
+  const x = point.lng;
+  const y = point.lat;
+
+  let inside = false;
+
+  for (
+    let i = 0, j = polygon.length - 1;
+    i < polygon.length;
+    j = i++
+  ) {
+
+    const xi = polygon[i].lng;
+    const yi = polygon[i].lat;
+
+    const xj = polygon[j].lng;
+    const yj = polygon[j].lat;
+
+    const intersect =
+      ((yi > y) !== (yj > y)) &&
+      (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+
+    if (intersect) inside = !inside;
+  }
+
+  return inside;
+}
+
+
+// Membuat grid 5 x 5 di dalam poligon
+function createPolygonSamplePoints(polygon) {
+
+  const lats = polygon.map(p => p.lat);
+  const lngs = polygon.map(p => p.lng);
+
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+
+  const minLng = Math.min(...lngs);
+  const maxLng = Math.max(...lngs);
+
+  const samples = [];
+  const gridSize = 3;
+
+  for (let row = 0; row < gridSize; row++) {
+
+    for (let col = 0; col < gridSize; col++) {
+
+      const point = L.latLng(
+        minLat + (row + 0.5) / gridSize * (maxLat - minLat),
+        minLng + (col + 0.5) / gridSize * (maxLng - minLng)
+      );
+
+      if (isPointInsidePolygon(point, polygon)) {
+        samples.push(point);
+      }
+
+    }
+
+  }
+
+  // Jika poligon sangat kecil dan tidak mendapat sampel grid
+  if (samples.length === 0) {
+    samples.push(polygon[0]);
+  }
+
+  return samples;
+}
+
+
+/* =========================================
+   IDENTIFIKASI NILAI RASTER
+========================================= */
+
+
+async function identifyHazardAtPoint(layer, point) {
+
+  // Geometry titik menggunakan koordinat geografis
+  const geometry = {
+    x: point.lng,
+    y: point.lat,
+    spatialReference: {
+      wkid: 4326
+    }
+  };
+
+  // Area pencarian lokal di sekitar titik
+  const offset = 0.05;
+
+  const mapExtent = [
+    point.lng - offset,
+    point.lat - offset,
+    point.lng + offset,
+    point.lat + offset
+  ].join(",");
+
+  // Parameter MapServer Identify
+  const params = new URLSearchParams({
+    geometry: JSON.stringify(geometry),
+    geometryType: "esriGeometryPoint",
+    sr: "4326",
+    layers: "all:" + layer.layerId,
+    tolerance: "3",
+    mapExtent: mapExtent,
+    imageDisplay: "1024,1024,96",
+    returnGeometry: "false",
+    f: "json"
+  });
+
+  // Batasi waktu tunggu maksimal 20 detik
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 15000);
+
+  try {
+
+    const response = await fetch(
+      layer.url + "/identify?" + params.toString(),
+      {
+        signal: controller.signal
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(
+        data.error.message || "MapServer Identify gagal"
+      );
+    }
+
+    const results = data.results || [];
+
+    // Tidak ada hasil identifikasi
+    if (results.length === 0) {
+      return {
+        valid: false,
+        value: null
+      };
+    }
+
+    const result = results[0];
+
+    // Ambil nilai dari hasil Identify
+    const candidates = [
+      result.value,
+      ...Object.values(result.attributes || {})
+    ];
+
+    const value = candidates.find(v => {
+
+      if (v === null || v === undefined || v === "") {
+        return false;
+      }
+
+      const textValue = String(v).toLowerCase();
+
+      return (
+        textValue !== "nodata" &&
+        textValue !== "null" &&
+        textValue !== "<null>"
+      );
+
+    });
+
+    return {
+      valid: value !== undefined,
+      value: value ?? null
+    };
+
+  } catch (error) {
+
+    if (error.name === "AbortError") {
+      throw new Error("MapServer Identify timeout (20 detik)");
+    }
+
+    throw error;
+
+  } finally {
+
+    clearTimeout(timeout);
+
+  }
+}
+
+
+
+/* =========================================
+   ANALISIS MULTI-HAZARD DALAM POLIGON
+========================================= */
+
+
+async function analyzeHazardsInPolygon(polygon) {
+
+  const samples = createPolygonSamplePoints(polygon);
+
+  const results = [];
+
+  // Proses satu layer terlebih dahulu
+  for (const layer of hazardAnalysisLayers) {
+
+    let detected = false;
+    let errorOccurred = false;
+    let checkedCount = 0;
+
+    // Periksa titik sampel satu per satu
+    for (const point of samples) {
+
+      try {
+
+        const result = await identifyHazardAtPoint(
+          layer,
+          point
+        );
+
+        checkedCount++;
+
+        if (result.valid) {
+          detected = true;
+          break;
+        }
+
+      } catch (error) {
+
+        console.error(
+          "Analisis gagal:",
+          layer.name,
+          error
+        );
+
+        errorOccurred = true;
+        break;
+      }
+
+    }
+
+    let status;
+
+    if (detected) {
+      status = "detected";
+    } else if (errorOccurred) {
+      status = "error";
+    } else {
+      status = "not-detected";
+    }
+
+    results.push({
+      name: layer.name,
+      status: status,
+      checkedCount: checkedCount
+    });
+
+  }
+
+  return {
+    sampleCount: samples.length,
+    results: results
+  };
+
+}
+
+
+
+// Membuat tampilan popup hasil analisis
+function createHazardPopup(analysis) {
+
+  let html = `
+    <div style="min-width:230px;max-width:290px">
+      <h3 style="
+        margin:0 0 8px;
+        color:#12263a;
+        font-size:16px;
+      ">
+        Hasil Analisis Bahaya
+      </h3>
+
+      <p style="
+        font-size:11px;
+        color:#64748b;
+        margin-bottom:12px;
+      ">
+        Berdasarkan ${analysis.sampleCount} titik sampel
+      </p>
+  `;
+
+  analysis.results.forEach(item => {
+
+    let statusText;
+    let statusColor;
+
+    if (item.status === "detected") {
+      statusText = "Terdeteksi";
+      statusColor = "#238b57";
+    } else if (item.status === "not-detected") {
+      statusText = "Tidak terdeteksi";
+      statusColor = "#64748b";
+    } else {
+      statusText = "Gagal diperiksa";
+      statusColor = "#d9482b";
+    }
+
+    html += `
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        padding:8px 0;
+        border-top:1px solid #e2e8f0;
+      ">
+        <span style="font-size:12px;color:#334155">
+          ${item.name}
+        </span>
+
+        <strong style="
+          font-size:11px;
+          color:${statusColor};
+          text-align:right;
+        ">
+          ${statusText}
+        </strong>
+      </div>
+    `;
+
+  });
+
+  html += `
+      <p style="
+        margin:10px 0 0;
+        font-size:10px;
+        line-height:1.5;
+        color:#64748b;
+      ">
+        Hasil merupakan deteksi berdasarkan sampel raster,
+        bukan persentase seluruh area poligon.
+      </p>
+    </div>
+  `;
+
+  return html;
+}
+
+
 // Tombol mulai pengukuran luas
 document.getElementById("area-start")
   .addEventListener("click", function () {
@@ -1101,16 +1698,7 @@ map.on("click", function (e) {
   areaPoints.push(point);
 
   // Marker titik poligon
-  L.circleMarker(point, {
-    radius: 6,
-    color: "#ffffff",
-    weight: 2,
-    fillColor: "#e28a25",
-    fillOpacity: 1
-  }).bindTooltip(
-    "Titik " + areaPoints.length,
-    { permanent: true, direction: "top" }
-  ).addTo(measureGroup);
+
 
   // Gambar garis sementara jika sudah ada minimal 2 titik
   if (areaPoints.length >= 2) {
@@ -1120,9 +1708,9 @@ map.on("click", function (e) {
     }
 
     areaPolygon = L.polygon(areaPoints, {
-      color: "#e28a25",
+      color: "#1976D2",
       weight: 3,
-      fillColor: "#f0b44c",
+      fillColor: "#1976D2",
       fillOpacity: 0.25
     }).addTo(measureGroup);
 
@@ -1136,53 +1724,107 @@ map.on("click", function (e) {
 });
 
 
-// Tombol menyelesaikan poligon
+
 document.getElementById("area-finish")
-  .addEventListener("click", function () {
+  .addEventListener("click", async function () {
 
     if (!areaActive) return;
 
     if (areaPoints.length < 3) {
-
       measureStatus(
         "Minimal harus ada 3 titik untuk menghitung luas."
       );
-
       return;
     }
 
     // Nonaktifkan mode pengukuran
     areaActive = false;
-
     map.getContainer().style.cursor = "";
 
-    document.getElementById("area-finish").style.display =
-      "none";
+    this.style.display = "none";
 
-    // Pastikan poligon tertutup dan tampil
+    // Gambar poligon final
     if (areaPolygon) {
       measureGroup.removeLayer(areaPolygon);
     }
 
     areaPolygon = L.polygon(areaPoints, {
-      color: "#e28a25",
+      color: "#1976D2",
       weight: 3,
-      fillColor: "#f0b44c",
+      fillColor: "#1976D2",
       fillOpacity: 0.3
     }).addTo(measureGroup);
 
     // Hitung luas
     const area = calculatePolygonArea(areaPoints);
 
+    // Tampilkan status proses
     measureStatus(
       "<strong>Luas Area: " +
       formatArea(area) +
       "</strong><br>" +
-      "Jumlah titik: " + areaPoints.length +
-      "<br>Poligon berhasil dibuat."
+      "Mengidentifikasi bahaya pada area..."
+    );
+
+    let analysis;
+
+    try {
+
+      // Jalankan analisis
+      analysis = await analyzeHazardsInPolygon(areaPoints);
+
+    } catch (error) {
+
+      console.error("Analisis poligon gagal:", error);
+
+      // Jika seluruh proses gagal, tetap buat popup
+      analysis = {
+        sampleCount: 0,
+        results: hazardAnalysisLayers.map(layer => ({
+          name: layer.name,
+          status: "error"
+        }))
+      };
+
+      measureStatus(
+        "Analisis mengalami kesalahan: " + error.message
+      );
+
+    }
+
+    // Buat isi popup
+    const popupContent = `
+      <div>
+        <div style="
+          font-size:12px;
+          color:#64748b;
+          margin-bottom:8px;
+        ">
+          Luas area: <strong>${formatArea(area)}</strong>
+        </div>
+
+        ${createHazardPopup(analysis)}
+      </div>
+    `;
+
+    // Tampilkan popup
+    areaPolygon
+      .bindPopup(popupContent, {
+        maxWidth: 320
+      })
+      .openPopup();
+
+    // Perbarui panel hasil
+    measureStatus(
+      "<strong>Luas Area: " +
+      formatArea(area) +
+      "</strong><br>" +
+      "Analisis selesai.<br>" +
+      "Titik sampel: " + analysis.sampleCount
     );
 
   });
+
 
 
 // Mengubah tampilan status pengukuran
@@ -1484,9 +2126,49 @@ function renderLegend() {
   el.style.display = items.length ? "block" : "none";
   el.innerHTML = items.map(s => `<b>${esc(t(s.c.name))}</b>` + s.c.legend.map(i => `<div><i style="background:${esc(i.color)}"></i>${esc(i[lang] ?? i.id)}</div>`).join("")).join("");
 }
+
+function showDashboardView(view) {
+  const isMap = view === "map";
+
+  document.getElementById("map").style.display =
+    isMap ? "block" : "none";
+
+  document.getElementById("hazard-info").style.display =
+    isMap ? "block" : "none";
+
+  document.getElementById("stats-page").style.display =
+    isMap ? "none" : "block";
+
+  setTimeout(() => {
+    map.invalidateSize();
+  }, 250);
+}
+
 function renderSide() {
   const u = CONFIG.ui[lang];
-  let h = `<h2>${u.basemap}</h2><select id="bm"><option value="osm">${u.osm}</option><option value="sat">${u.sat}</option></select>`;
+  let h = `
+  <h2>Menu Utama</h2>
+
+  <div class="row">
+    <button type="button" data-view="map" class="menu-button">
+      Peta Multi-Hazard
+    </button>
+  </div>
+
+  <div class="row">
+    <button type="button" data-view="stats" class="menu-button">
+      Statistik Bahaya
+    </button>
+  </div>
+
+  <h2>${u.basemap}</h2>
+  <select id="bm">
+    <option value="osm">${u.osm}</option>
+    <option value="sat">${u.sat}</option>
+  </select>
+`;
+
+
   h += `<h2>${u.ref}</h2>` + ["roads", "places"].map(k => `<div class="row"><input type="checkbox" id="rf_${k}" data-ref="${k}" ${map.hasLayer(refs[k]) ? "checked" : ""}><label for="rf_${k}">${u[k]}</label></div>`).join("");
   h += `<h2>${u.layers}</h2>`;
   if (!CONFIG.layers.length) h += `<p class="empty">${u.none}</p>`;
@@ -1503,6 +2185,13 @@ function renderSide() {
     });
   });
   $("#side").innerHTML = h;
+
+    document.querySelectorAll("[data-view]").forEach(button => {
+    button.onclick = () => {
+      showDashboardView(button.dataset.view);
+    };
+  });
+
   $("#bm").value = curBase === base.sat ? "sat" : "osm";
   $("#bm").onchange = e => { map.removeLayer(curBase); curBase = base[e.target.value].addTo(map); curBase.bringToBack();
     const sat = e.target.value === "sat";   // citra satelit: jalan & nama tempat otomatis menyala
@@ -1525,6 +2214,8 @@ $("#burger").onclick = () => {
   $("#map").classList.toggle("full", h);
 
   $("#hazard-info").classList.toggle("full", h);
+
+  $("#stats-page").classList.toggle("full", h);
 
   setTimeout(() => map.invalidateSize(), 250);
 };
