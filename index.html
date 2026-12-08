@@ -212,7 +212,56 @@ select{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;fon
     font-size: 21px;
   }
 }
+/* =================================
+   DISTANCE MEASUREMENT
+================================= */
 
+.measure-control {
+  background: white;
+  padding: 12px;
+  border: 1px solid #d5dde2;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px #0002;
+  min-width: 190px;
+}
+
+.measure-control button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #1f6f8b;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.measure-control button:hover {
+  background: #18576e;
+}
+
+.measure-control .measure-clear {
+  margin-top: 7px;
+  background: #eef1f3;
+  color: #334155;
+}
+
+.measure-control .measure-clear:hover {
+  background: #dce3e8;
+}
+
+.measure-result {
+  margin-top: 9px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #334155;
+}
+
+.measure-result strong {
+  color: #1f6f8b;
+  font-size: 15px;
+}
 
 </style>
 </head>
@@ -902,6 +951,422 @@ schoolSearchCtl.onAdd = function () {
 };
 
 schoolSearchCtl.addTo(map);
+
+/* =========================================
+   FITUR PENGUKURAN JARAK
+========================================= */
+
+// Tempat menyimpan garis dan titik pengukuran
+const measureGroup = L.layerGroup().addTo(map);
+
+let measureActive = false;
+let measurePoints = [];
+
+
+// Status pengukuran luas
+let areaActive = false;
+let areaPoints = [];
+let areaPolygon = null;
+
+// Menghitung luas poligon berdasarkan koordinat geografis
+function calculatePolygonArea(points) {
+
+  const earthRadius = 6378137;
+  let total = 0;
+
+  for (let i = 0; i < points.length; i++) {
+
+    const current = points[i];
+    const next = points[(i + 1) % points.length];
+
+    const lat1 = current.lat * Math.PI / 180;
+    const lat2 = next.lat * Math.PI / 180;
+
+    const lon1 = current.lng * Math.PI / 180;
+    const lon2 = next.lng * Math.PI / 180;
+
+    total += (lon2 - lon1) *
+      (2 + Math.sin(lat1) + Math.sin(lat2));
+  }
+
+  return Math.abs(total * earthRadius * earthRadius / 2);
+}
+
+// Format hasil luas
+function formatArea(area) {
+
+  if (area >= 1000000) {
+    return (area / 1000000).toFixed(3) +
+      " km² (" + (area / 10000).toFixed(2) + " ha)";
+  }
+
+  if (area >= 10000) {
+    return (area / 10000).toFixed(2) +
+      " ha (" + area.toFixed(2) + " m²)";
+  }
+
+  return area.toFixed(2) + " m²";
+}
+
+
+// Membuat kontrol pengukuran di kiri bawah peta
+const measureCtl = L.control({
+  position: "bottomleft"
+});
+
+measureCtl.onAdd = function () {
+
+  const div = L.DomUtil.create(
+    "div",
+    "measure-control"
+  );
+
+
+div.innerHTML = `
+  <button id="measure-start" type="button">
+    Ukur Jarak
+  </button>
+
+  <button id="area-start" type="button" style="margin-top:7px">
+    Ukur Luas Area
+  </button>
+
+  <button
+    id="area-finish"
+    type="button"
+    style="margin-top:7px; background:#238b57; display:none"
+  >
+    Selesaikan Poligon
+  </button>
+
+  <div class="measure-result" id="measure-result">
+    Pilih alat pengukuran.
+  </div>
+
+  <button
+    id="measure-clear"
+    class="measure-clear"
+    type="button"
+  >
+    Hapus Pengukuran
+  </button>
+`;
+
+
+
+  L.DomEvent.disableClickPropagation(div);
+  L.DomEvent.disableScrollPropagation(div);
+
+  return div;
+};
+
+measureCtl.addTo(map);
+
+
+// Tombol mulai pengukuran luas
+document.getElementById("area-start")
+  .addEventListener("click", function () {
+
+    // Matikan mode pengukuran jarak
+    measureActive = false;
+    document.getElementById("measure-start").textContent =
+      "Ukur Jarak";
+
+    // Bersihkan pengukuran sebelumnya
+    measureGroup.clearLayers();
+    measurePoints = [];
+    areaPoints = [];
+    areaPolygon = null;
+
+    // Aktifkan mode pengukuran luas
+    areaActive = true;
+
+    map.getContainer().style.cursor = "crosshair";
+
+    document.getElementById("area-finish").style.display =
+      "block";
+
+    measureStatus(
+      "Klik minimal 3 titik pada peta untuk membentuk area."
+    );
+  });
+
+
+// Mengambil titik-titik untuk poligon
+map.on("click", function (e) {
+
+  if (!areaActive) return;
+
+  const point = e.latlng;
+  areaPoints.push(point);
+
+  // Marker titik poligon
+  L.circleMarker(point, {
+    radius: 6,
+    color: "#ffffff",
+    weight: 2,
+    fillColor: "#e28a25",
+    fillOpacity: 1
+  }).bindTooltip(
+    "Titik " + areaPoints.length,
+    { permanent: true, direction: "top" }
+  ).addTo(measureGroup);
+
+  // Gambar garis sementara jika sudah ada minimal 2 titik
+  if (areaPoints.length >= 2) {
+
+    if (areaPolygon) {
+      measureGroup.removeLayer(areaPolygon);
+    }
+
+    areaPolygon = L.polygon(areaPoints, {
+      color: "#e28a25",
+      weight: 3,
+      fillColor: "#f0b44c",
+      fillOpacity: 0.25
+    }).addTo(measureGroup);
+
+  }
+
+  measureStatus(
+    areaPoints.length + " titik ditambahkan.<br>" +
+    "Tambahkan titik berikutnya atau klik Selesaikan Poligon."
+  );
+
+});
+
+
+// Tombol menyelesaikan poligon
+document.getElementById("area-finish")
+  .addEventListener("click", function () {
+
+    if (!areaActive) return;
+
+    if (areaPoints.length < 3) {
+
+      measureStatus(
+        "Minimal harus ada 3 titik untuk menghitung luas."
+      );
+
+      return;
+    }
+
+    // Nonaktifkan mode pengukuran
+    areaActive = false;
+
+    map.getContainer().style.cursor = "";
+
+    document.getElementById("area-finish").style.display =
+      "none";
+
+    // Pastikan poligon tertutup dan tampil
+    if (areaPolygon) {
+      measureGroup.removeLayer(areaPolygon);
+    }
+
+    areaPolygon = L.polygon(areaPoints, {
+      color: "#e28a25",
+      weight: 3,
+      fillColor: "#f0b44c",
+      fillOpacity: 0.3
+    }).addTo(measureGroup);
+
+    // Hitung luas
+    const area = calculatePolygonArea(areaPoints);
+
+    measureStatus(
+      "<strong>Luas Area: " +
+      formatArea(area) +
+      "</strong><br>" +
+      "Jumlah titik: " + areaPoints.length +
+      "<br>Poligon berhasil dibuat."
+    );
+
+  });
+
+
+// Mengubah tampilan status pengukuran
+function measureStatus(message) {
+  document.getElementById("measure-result").innerHTML =
+    message;
+}
+
+
+// Menghentikan mode pengukuran
+function stopMeasure() {
+
+  measureActive = false;
+
+  map.getContainer().style.cursor = "";
+
+  document.getElementById("measure-start").textContent =
+    "Ukur Lagi";
+}
+
+
+// Tombol mulai pengukuran
+document.getElementById("measure-start")
+  .addEventListener("click", function () {
+
+    if (measureActive) {
+
+      measureActive = false;
+      map.getContainer().style.cursor = "";
+
+      this.textContent = "Ukur Jarak";
+
+      measureStatus("Pengukuran dibatalkan.");
+
+      return;
+    }
+
+    // Hapus hasil sebelumnya
+    measureGroup.clearLayers();
+    measurePoints = [];
+
+    // Aktifkan mode pengukuran
+    measureActive = true;
+
+    map.getContainer().style.cursor = "crosshair";
+
+    this.textContent = "Batalkan Pengukuran";
+
+    measureStatus(
+      "Klik titik pertama pada peta."
+    );
+
+  });
+
+
+// Mengambil titik ketika peta diklik
+map.on("click", function (e) {
+
+  if (!measureActive) return;
+
+  const point = e.latlng;
+
+  measurePoints.push(point);
+
+  const number = measurePoints.length;
+
+  // Membuat marker titik
+  const marker = L.circleMarker(point, {
+    radius: 7,
+    color: "#ffffff",
+    weight: 2,
+    fillColor: number === 1 ? "#238b57" : "#d9482b",
+    fillOpacity: 1
+  });
+
+  marker.bindTooltip(
+    "Titik " + number,
+    { permanent: true, direction: "top" }
+  );
+
+  marker.addTo(measureGroup);
+
+
+  // Jika baru satu titik
+  if (measurePoints.length === 1) {
+
+    measureStatus(
+      "Titik pertama sudah ditambahkan.<br>" +
+      "Sekarang klik titik kedua."
+    );
+
+    return;
+  }
+
+
+  // Jika sudah dua titik
+  if (measurePoints.length === 2) {
+
+    const point1 = measurePoints[0];
+    const point2 = measurePoints[1];
+
+    // Menggambar garis penghubung
+    L.polyline(
+      [point1, point2],
+      {
+        color: "#1675b8",
+        weight: 4,
+        dashArray: "8, 6"
+      }
+    ).addTo(measureGroup);
+
+
+    // Menghitung jarak geodesik
+    const distance = map.distance(
+      point1,
+      point2
+    );
+
+    let result;
+
+    if (distance >= 1000) {
+
+      result = (distance / 1000).toFixed(2) + " km";
+
+    } else {
+
+      result = distance.toFixed(2) + " meter";
+
+    }
+
+
+    // Menampilkan hasil
+    measureStatus(
+      "<strong>Jarak: " + result + "</strong><br>" +
+      "Titik 1: " +
+      point1.lat.toFixed(5) + ", " +
+      point1.lng.toFixed(5) + "<br>" +
+      "Titik 2: " +
+      point2.lat.toFixed(5) + ", " +
+      point2.lng.toFixed(5)
+    );
+
+    stopMeasure();
+
+  }
+
+});
+
+
+// Tombol menghapus hasil pengukuran
+document.getElementById("measure-clear")
+  .addEventListener("click", function () {
+
+    measureGroup.clearLayers();
+
+    measurePoints = [];
+    areaPoints = [];
+    areaPolygon = null;
+
+    measureActive = false;
+    areaActive = false;
+
+    map.getContainer().style.cursor = "";
+
+    document.getElementById("measure-start").textContent =
+      "Ukur Jarak";
+
+    document.getElementById("area-finish").style.display =
+      "none";
+
+    measureStatus(
+      "Hasil pengukuran sudah dihapus."
+    );
+
+    map.getContainer().style.cursor = "";
+
+    document.getElementById("measure-start").textContent =
+      "Ukur Jarak";
+
+    measureStatus(
+      "Hasil pengukuran sudah dihapus."
+    );
+
+  });
 
 
 // Proses pencarian sekolah
